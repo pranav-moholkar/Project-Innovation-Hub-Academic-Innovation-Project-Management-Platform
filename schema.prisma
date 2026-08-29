@@ -1,0 +1,335 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// All enums converted to String fields for SQLite compatibility
+
+model Users {
+  id           String   @id @default(uuid())
+  name         String?
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  role         String // STUDENT, TEAM_LEADER, ACADEMIC_GUIDE, INDUSTRY_GUIDE, HOD_DEPARTMENT_COORDINATOR, PROJECT_COORDINATOR, R_D_CELL, IIC_INNOVATION_CELL, INCUBATION_CENTRE, INDUSTRY_PARTNER, MANAGEMENT, SYSTEM_ADMINISTRATOR
+  departmentId String
+  designation  String?
+  avatarUrl    String?
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  students         Students[]
+  guides           Guides[]
+  IndustryPartners IndustryPartners[]
+  Projects         Projects[]
+  ProjectMembers   ProjectMembers[]
+  Evaluations      Evaluations[]
+}
+
+model Departments {
+  id          String   @id @default(uuid())
+  name        String
+  code        String
+  hodUserId   String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  students Students[]
+  projects Projects[]
+}
+
+model Students {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  rollNumber         String
+  registrationNumber String
+  year               Int
+  semester           String
+  skills             String // JSON as text
+  interests          String // JSON as text
+  certifications     String // JSON as text
+  createdAt          DateTime @default(now())
+
+  user           Users            @relation(fields: [userId], references: [id])
+  projectMembers ProjectMembers[]
+  Departments    Departments?     @relation(fields: [departmentsId], references: [id])
+  departmentsId  String?
+}
+
+model Guides {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  expertise     String // JSON as text
+  researchAreas String // JSON as text
+  capacity      Int
+  bio           String?
+  createdAt     DateTime @default(now())
+
+  user          Users           @relation(fields: [userId], references: [id])
+  projectGuides ProjectGuides[]
+}
+
+model IndustryPartners {
+  id                 String   @id @default(uuid())
+  organizationName   String
+  domain             String
+  website            String?
+  description        String?
+  contactUserId      String
+  verificationStatus String   @default("pending")
+  createdAt          DateTime @default(now())
+
+  contactUser Users        @relation(fields: [contactUserId], references: [id])
+  projects    Projects[]
+  Challenges  Challenges[]
+}
+
+model Projects {
+  id                     String   @id @default(uuid())
+  projectCode            String   @unique
+  title                  String
+  slug                   String   @unique
+  problemStatement       String
+  description            String
+  domain                 String
+  departmentId           String
+  academicYear           String
+  projectType            String
+  status                 String // DRAFT, SUBMITTED, UNDER_REVIEW, APPROVED, PLANNING, DEVELOPMENT, MILESTONE_REVIEW, PROTOTYPE, TESTING, FINAL_EVALUATION, REPORTING, ORIGINALITY_CHECK, RESEARCH, IPR, PUBLICATION, INDUSTRY_VALIDATION, COMMERCIALIZATION, NATIONAL_IMPACT
+  expectedOutcome        String
+  budgetEstimate         Float
+  currentTRL             String // TRL_1 through TRL_9
+  targetTRL              String // TRL_1 through TRL_9
+  innovationScore        Float    @default(0)
+  nationalImpactScore    Float    @default(0)
+  industryRelevanceScore Float    @default(0)
+  patentPotential        Boolean  @default(false)
+  publicationPotential   Boolean  @default(false)
+  startupPotential       Boolean  @default(false)
+  sdgIds                 String // JSON as text
+  nationalPriorityIds    String // JSON as text
+  technologyIds          String // JSON as text
+  keywords               String // Comma-separated
+  createdBy              String
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  createdByUser      Users             @relation(fields: [createdBy], references: [id])
+  department         Departments       @relation(fields: [departmentId], references: [id])
+  projectMembers     ProjectMembers[]
+  projectGuides      ProjectGuides[]
+  milestones         Milestones[]
+  budgets            Budgets[]
+  documents          Documents[]
+  evaluations        Evaluations[]
+  challenges         Challenges[]
+  prototypes         Prototypes[]
+  publications       Publications[]
+  patents            Patents[]
+  IndustryPartners   IndustryPartners? @relation(fields: [industryPartnersId], references: [id])
+  industryPartnersId String?
+}
+
+model ProjectMembers {
+  id        String   @id @default(uuid())
+  projectId String
+  userId    String
+  role      String
+  joinedAt  DateTime @default(now())
+
+  project    Projects  @relation(fields: [projectId], references: [id])
+  user       Users     @relation(fields: [userId], references: [id])
+  Students   Students? @relation(fields: [studentsId], references: [id])
+  studentsId String?
+}
+
+model ProjectGuides {
+  id         String   @id @default(uuid())
+  projectId  String
+  guideId    String
+  guideType  String
+  status     String
+  assignedAt DateTime @default(now())
+
+  project Projects @relation(fields: [projectId], references: [id])
+  guide   Guides   @relation(fields: [guideId], references: [id])
+}
+
+model Milestones {
+  id              String    @id @default(uuid())
+  projectId       String
+  title           String
+  description     String
+  ownerId         String
+  startDate       DateTime
+  dueDate         DateTime
+  completedAt     DateTime?
+  status          String // PENDING, IN_PROGRESS, COMPLETED, OVERDUE
+  progressPercent Float     @default(0)
+  priority        String
+  dependencies    String // JSON as text
+  createdAt       DateTime  @default(now())
+
+  project Projects @relation(fields: [projectId], references: [id])
+}
+
+model Budgets {
+  id            String   @id @default(uuid())
+  projectId     String
+  category      String // COMPONENTS, SOFTWARE, FABRICATION, TESTING, TRAVEL, PUBLICATION, PROTOTYPE, MISCELLANEOUS
+  description   String
+  plannedAmount Float
+  actualAmount  Float?
+  status        String // PLANNED, APPROVED, IN_PROGRESS, COMPLETED, OVER_BUDGET
+  createdAt     DateTime @default(now())
+
+  project Projects @relation(fields: [projectId], references: [id])
+}
+
+model Documents {
+  id           String   @id @default(uuid())
+  projectId    String
+  uploadedBy   String
+  name         String
+  fileUrl      String
+  fileType     String
+  fileSize     Int
+  version      Int      @default(1)
+  documentType String // PROJECT_REPORT, ABSTRACT, LITERATURE_REVIEW, RESEARCH_PAPER, CONFERENCE_PAPER, IEEE_PAPER, PATENT_DRAFT, PRESENTATION
+  visibility   String   @default("private")
+  createdAt    DateTime @default(now())
+
+  project Projects @relation(fields: [projectId], references: [id])
+}
+
+model Evaluations {
+  id                   String   @id @default(uuid())
+  projectId            String
+  evaluatorId          String
+  evaluationType       String
+  innovation           Float
+  impact               Float
+  feasibility          Float
+  industryRelevance    Float
+  scalability          Float
+  sustainability       Float
+  prototypePotential   Float
+  patentPotential      Float
+  publicationPotential Float
+  totalScore           Float
+  createdAt            DateTime @default(now())
+
+  project   Projects @relation(fields: [projectId], references: [id])
+  evaluator Users    @relation(fields: [evaluatorId], references: [id])
+}
+
+model Challenges {
+  id                    String   @id @default(uuid())
+  title                 String
+  description           String
+  sourceType            String // OPEN, INDUSTRY_PROBLEMS, GOVERNMENT_PROBLEMS, RURAL_PROBLEMS, AGRICULTURE, HEALTHCARE, ENVIRONMENT, TECHNOLOGY_CHALLENGES
+  organization          String
+  locationContext       String
+  targetUsers           String
+  impact                String
+  constraints           String
+  expectedSolution      String
+  technologyOpportunity String
+  budget                Float
+  trl                   String // TRL_1 through TRL_9
+  sdgIds                String // JSON as text
+  industryPartnerId     String
+  deadline              DateTime
+  status                String // OPEN, MENTORED, EVALUATED, SPONSORED, PILOTED, CLOSED
+  createdAt             DateTime @default(now())
+
+  industryPartner IndustryPartners @relation(fields: [industryPartnerId], references: [id])
+  Projects        Projects?        @relation(fields: [projectsId], references: [id])
+  projectsId      String?
+}
+
+model Prototypes {
+  id                String    @id @default(uuid())
+  projectId         String
+  stage             String
+  budgetRequested   Float
+  budgetApproved    Float?
+  fundingStatus     String
+  fabricationStatus String
+  testingStatus     String
+  validationStatus  String
+  demoDate          DateTime?
+  evidenceUrl       String?
+  createdAt         DateTime  @default(now())
+
+  project Projects @relation(fields: [projectId], references: [id])
+}
+
+model Publications {
+  id              String    @id @default(uuid())
+  projectId       String
+  title           String
+  type            String
+  venue           String
+  doi             String?
+  status          String    @default("draft")
+  submissionDate  DateTime?
+  publicationDate DateTime?
+  Projects        Projects? @relation(fields: [projectsId], references: [id])
+  projectsId      String?
+}
+
+model Patents {
+  id                String    @id @default(uuid())
+  projectId         String
+  title             String
+  applicationNumber String
+  status            String    @default("pending")
+  filingDate        DateTime
+  Projects          Projects? @relation(fields: [projectsId], references: [id])
+  projectsId        String?
+}
+
+model SDGs {
+  id          String  @id @default(uuid())
+  number      Int     @unique
+  name        String
+  description String?
+}
+
+model TRLLevels {
+  id                   String @id @default(uuid())
+  level                Int    @unique
+  name                 String
+  description          String
+  evidenceRequirements String
+}
+
+model Notifications {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String // MILESTONE_DUE, MILESTONE_OVERDUE, GUIDE_REVIEW_PENDING, PROJECT_APPROVAL_PENDING, BUDGET_APPROVAL, CHALLENGE_DEADLINE, INDUSTRY_REQUEST, PROTOTYPE_FUNDING_STATUS, DOCUMENT_REVIEW, RESEARCH_REVIEW, EVALUATION_SCHEDULED
+  title     String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model AuditLogs {
+  id         String   @id @default(uuid())
+  userId     String
+  action     String
+  entityType String
+  entityId   String
+  oldValue   String // JSON as text
+  newValue   String // JSON as text
+  ipAddress  String
+  createdAt  DateTime @default(now())
+}

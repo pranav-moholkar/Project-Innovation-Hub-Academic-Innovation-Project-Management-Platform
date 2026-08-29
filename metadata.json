@@ -1,0 +1,6 @@
+{
+  "name": "Project ERP - Academic Portal",
+  "description": "Academic Project Reporting and Evaluation System (APRS) with Institutional Analytics, Faculty Review Queue with Rubric Scoring, and Student Research Project Tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
